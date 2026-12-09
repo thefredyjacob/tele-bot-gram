@@ -157,6 +157,36 @@ class TdlibService extends ChangeNotifier {
     return _client!.api.getMe();
   }
 
+  Future<String> getBotName() async {
+    _requireAuthenticated();
+    final bot = await getMe();
+    final result = await _client!.api.getBotName(
+      botUserId: bot.id,
+      languageCode: '',
+    );
+    return result.text;
+  }
+
+  Future<String> getBotDescription() async {
+    _requireAuthenticated();
+    final bot = await getMe();
+    final result = await _client!.api.getBotInfoDescription(
+      botUserId: bot.id,
+      languageCode: '',
+    );
+    return result.text;
+  }
+
+  Future<String> getBotShortDescription() async {
+    _requireAuthenticated();
+    final bot = await getMe();
+    final result = await _client!.api.getBotInfoShortDescription(
+      botUserId: bot.id,
+      languageCode: '',
+    );
+    return result.text;
+  }
+
   Future<List<td.BotCommand>> getCommands() async {
     _requireAuthenticated();
     final result = await _client!.api.getCommands(languageCode: '');

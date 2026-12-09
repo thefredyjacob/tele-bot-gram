@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:tdlib/td_api.dart' as td_api;
 
 import '../providers/bot_providers.dart';
 import '../theme.dart';
@@ -37,7 +38,7 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
     try {
       final service = ref.read(tdlibServiceProvider);
       final bot = await service.getMe();
-      final canEdit = bot.type is td.UserTypeBot && (bot.type as td.UserTypeBot).canBeEdited;
+      final canEdit = bot.type is td_api.UserTypeBot && (bot.type as td_api.UserTypeBot).canBeEdited;
       final usernames = bot.usernames?.activeUsernames ?? const <String>[];
       var name = '${bot.firstName} ${bot.lastName}'.trim();
       var description = '';

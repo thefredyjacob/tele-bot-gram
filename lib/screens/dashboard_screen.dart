@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:tdlib/tdlib.dart' as td;
+import 'package:tdlib/td_api.dart' as td_api;
 
 import '../providers/bot_providers.dart';
 import '../theme.dart';
@@ -48,8 +48,8 @@ class DashboardScreen extends ConsumerWidget {
             }
             final usernames = bot.usernames?.activeUsernames ?? const <String>[];
             final username = usernames.isEmpty ? 'No username set' : '@${usernames.first}';
-            final canEdit = bot.type is td.UserTypeBot &&
-                (bot.type as td.UserTypeBot).canBeEdited;
+            final canEdit = bot.type is td_api.UserTypeBot &&
+                (bot.type as td_api.UserTypeBot).canBeEdited;
             final service = ref.read(tdlibServiceProvider);
 
             return ListView(
