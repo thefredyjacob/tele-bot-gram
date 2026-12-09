@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tdlib/tdlib.dart' as td;
 
@@ -22,7 +22,7 @@ class DashboardScreen extends ConsumerWidget {
             return const Center(child: Text('Connect a bot to continue.'));
           }
           final usernames = bot.usernames?.activeUsernames ?? const <String>[];
-          final username = usernames.isEmpty ? 'No username set' : '@' + usernames.first;
+          final username = usernames.isEmpty ? 'No username set' : '@${usernames.first}';
           final canEdit = bot.type is td.UserTypeBot &&
               (bot.type as td.UserTypeBot).canBeEdited;
 
@@ -44,11 +44,11 @@ class DashboardScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        (bot.firstName + ' ' + bot.lastName).trim(),
+                        '${bot.firstName} ${bot.lastName}'.trim(),
                         style: const TextStyle(color: AppColors.meta),
                       ),
                       const SizedBox(height: 16),
-                      Text('Bot ID: ' + bot.id.toString()),
+                      Text('Bot ID: ${bot.id}'),
                       const SizedBox(height: 8),
                       Row(
                         children: [

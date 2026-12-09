@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../theme.dart';
@@ -24,7 +24,7 @@ class NavShell extends StatelessWidget {
       floatingActionButton: floatingActionButton,
       bottomNavigationBar: NavigationBar(
         selectedIndex: currentIndex,
-        indicatorColor: AppColors.accent.withOpacity(0.15),
+        indicatorColor: AppColors.accent.withValues(alpha: 0.15),
         onDestinationSelected: (index) {
           context.go([
             '/dashboard',
@@ -39,10 +39,7 @@ class NavShell extends StatelessWidget {
             selectedIcon: Icon(Icons.dashboard),
             label: 'Home',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.terminal),
-            label: 'Commands',
-          ),
+          NavigationDestination(icon: Icon(Icons.terminal), label: 'Commands'),
           NavigationDestination(
             icon: Icon(Icons.bolt_outlined),
             selectedIcon: Icon(Icons.bolt),

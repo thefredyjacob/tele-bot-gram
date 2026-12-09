@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tdlib/tdlib.dart' as td;
 
@@ -17,12 +17,10 @@ class ActivityScreen extends ConsumerWidget {
         stream: updates,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: Text('TDLib stream error: ' + snapshot.error.toString()));
+            return Center(child: Text('TDLib stream error: ${snapshot.error}'));
           }
           if (!snapshot.hasData) {
-            return const Center(
-              child: Text('Waiting for TDLib updates…'),
-            );
+            return const Center(child: Text('Waiting for TDLib updates…'));
           }
           return ListView(
             padding: const EdgeInsets.all(12),

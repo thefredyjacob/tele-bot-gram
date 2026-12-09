@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -21,20 +21,13 @@ Future<void> main() async {
   final container = ProviderContainer();
   if (apiId != null && apiHash != null && token != null) {
     try {
-      await container
-          .read(tdlibServiceProvider)
-          .initialize(apiId, apiHash, token);
+      await container.read(tdlibServiceProvider).initialize(apiId, apiHash, token);
     } catch (error) {
       debugPrint('TDLib startup failed: $error');
     }
   }
 
-  runApp(
-    UncontrolledProviderScope(
-      container: container,
-      child: const App(),
-    ),
-  );
+  runApp(UncontrolledProviderScope(container: container, child: const App()));
 }
 
 class App extends ConsumerWidget {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tdlib/tdlib.dart' as td;
 
@@ -20,12 +20,8 @@ class _CommandsScreenState extends ConsumerState<CommandsScreen> {
 
   Future<void> _showCommandDialog({int? editIndex}) async {
     final existing = editIndex == null ? null : _local[editIndex];
-    final commandController = TextEditingController(
-      text: existing?.command ?? '',
-    );
-    final descriptionController = TextEditingController(
-      text: existing?.description ?? '',
-    );
+    final commandController = TextEditingController(text: existing?.command ?? '');
+    final descriptionController = TextEditingController(text: existing?.description ?? '');
 
     final result = await showDialog<td.BotCommand>(
       context: context,
@@ -59,10 +55,7 @@ class _CommandsScreenState extends ConsumerState<CommandsScreen> {
           ),
           FilledButton(
             onPressed: () {
-              final command = commandController.text.trim().replaceFirst(
-                    RegExp(r'^/'),
-                    '',
-                  );
+              final command = commandController.text.trim().replaceFirst(RegExp(r'^/'), '');
               final description = descriptionController.text.trim();
               if (!RegExp(r'^[a-z0-9_]{1,32}$').hasMatch(command) ||
                   description.isEmpty ||
@@ -155,20 +148,13 @@ class _CommandsScreenState extends ConsumerState<CommandsScreen> {
                             final command = _local[index];
                             return Card(
                               child: ListTile(
-                                onTap: () => _showCommandDialog(
-                                  editIndex: index,
-                                ),
-                                title: Text('/' + command.command),
+                                onTap: () => _showCommandDialog(editIndex: index),
+                                title: Text('/${command.command}'),
                                 subtitle: Text(command.description),
                                 trailing: IconButton(
                                   tooltip: 'Delete command',
-                                  icon: const Icon(
-                                    Icons.delete_outline,
-                                    color: AppColors.danger,
-                                  ),
-                                  onPressed: () {
-                                    setState(() => _local.removeAt(index));
-                                  },
+                                  icon: const Icon(Icons.delete_outline, color: AppColors.danger),
+                                  onPressed: () => setState(() => _local.removeAt(index)),
                                 ),
                               ),
                             );

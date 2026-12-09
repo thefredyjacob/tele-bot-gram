@@ -40,8 +40,6 @@ class TdlibService extends ChangeNotifier {
       throw const FormatException('API Hash and bot token are required.');
     }
 
-    // A previous attempt may still be waiting for a token after a rejected
-    // token. Reuse that client and submit the corrected token.
     final existingClient = _client;
     if (existingClient != null && !existingClient.isClosed) {
       _botToken = botToken.trim();
@@ -55,14 +53,7 @@ class TdlibService extends ChangeNotifier {
         );
       } else if (currentState is td.AuthorizationStateWaitPhoneNumber) {
         _tokenSubmitted = true;
-        try {
-          await existingClient.api.checkAuthenticationBotToken(
-            token: _botToken!,
-          );
-        } catch (error, stackTrace) {
-          _reportError(error, stackTrace);
-          rethrow;
-        }
+        await existingClient.api.checkAuthenticationBotToken(token: _botToken!);
       }
       return;
     }
@@ -72,29 +63,20 @@ class TdlibService extends ChangeNotifier {
     _parametersSubmitted = false;
     _tokenSubmitted = false;
 
-    try {
-      _tdlib = await td.Tdlib.start();
-      _lifecycle = td_lifecycle.TdLifecycle(_tdlib!);
-      _client = _tdlib!.createClient();
+    _tdlib = await td.Tdlib.start();
+    _lifecycle = td_lifecycle.TdLifecycle(_tdlib!);
+    _client = _tdlib!.createClient();
 
-      // authorizationStates replays the most recently received state, so
-      // subscribing immediately after createClient cannot miss the first
-      // authorization update.
-      _authorizationSubscription =
-          _client!.authorizationStates.listen(
-        (state) => unawaited(_handleAuthorizationState(
-          state,
-          apiId: parsedApiId,
-          apiHash: apiHash.trim(),
-        )),
-        onError: (Object error, StackTrace stackTrace) {
-          _reportError(error, stackTrace);
-        },
-      );
-    } catch (error, stackTrace) {
-      _reportError(error, stackTrace);
-      rethrow;
-    }
+    _authorizationSubscription = _client!.authorizationStates.listen(
+      (state) => unawaited(_handleAuthorizationState(
+        state,
+        apiId: parsedApiId,
+        apiHash: apiHash.trim(),
+      )),
+      onError: (Object error, StackTrace stackTrace) {
+        _reportError(error, stackTrace);
+      },
+    );
   }
 
   Future<void> _handleAuthorizationState(
@@ -111,8 +93,8 @@ class TdlibService extends ChangeNotifier {
         _parametersSubmitted = true;
         final directory = await getApplicationSupportDirectory();
         await client.api.setTdlibParameters(
-          databaseDirectory: directory.path + '/tdlib/database',
-          filesDirectory: directory.path + '/tdlib/files',
+          databaseDirectory: '${directory.path}/tdlib/database',
+          filesDirectory: '${directory.path}/tdlib/files',
           databaseEncryptionKey: '',
           useFileDatabase: true,
           useChatInfoDatabase: true,
@@ -173,10 +155,7 @@ class TdlibService extends ChangeNotifier {
   Future<void> setBotDescription(String description) async {
     _requireAuthenticated();
     final bot = await getMe();
-    await _client!.api.setBotInfoDescription(
-      botUserId: bot.id,
-      description: description,
-    );
+    await _client!.api.setBotInfoDescription(botUserId: bot.id, description: description);
   }
 
   Future<void> setBotShortDescription(String description) async {
@@ -218,9 +197,7 @@ class TdlibService extends ChangeNotifier {
 
   void _reportError(Object error, StackTrace stackTrace) {
     lastError = error.toString();
-    if (!_authController.isClosed) {
-      _authController.addError(error, stackTrace);
-    }
+    if (!_authController.isClosed) _authController.addError(error, stackTrace);
     _notify();
   }
 
