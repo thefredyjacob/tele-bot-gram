@@ -2,23 +2,70 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
+
+import '../providers/bot_providers.dart';
 import '../services/foreground_service.dart';
 import '../theme.dart';
 import 'nav_shell.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
+
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _running = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadServiceState();
+  }
+
+  Future<void> _loadServiceState() async {
+    final running = await BotBackgroundService.isRunning;
+    if (mounted) setState(() => _running = running);
+  }
+
+  Future<void> _toggleService(bool enabled) async {
+    setState(() => _busy = true);
+    try {
+      if (enabled) {
+        await BotBackgroundService.start();
+      } else {
+        await BotBackgroundService.stop();
+      }
+      if (mounted) setState(() => _running = enabled);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Foreground service error: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _logout() async {
-    await BotBackgroundService.stop();
-    await const FlutterSecureStorage().deleteAll();
-    if (mounted) context.go('/auth');
+    setState(() => _busy = true);
+    try {
+      await BotBackgroundService.stop();
+      await ref.read(tdlibServiceProvider).logout();
+      await const FlutterSecureStorage().deleteAll();
+      if (mounted) context.go('/auth');
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not disconnect cleanly: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -30,15 +77,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           Card(
             child: SwitchListTile(
               title: const Text('Keep bot reachable'),
-              subtitle: const Text('Foreground service keeps TDLib alive'),
+              subtitle: const Text(
+                'Run an Android foreground service while TDLib is connected.',
+              ),
               value: _running,
-              onChanged: (v) async {
-                if (v) { await BotBackgroundService.start(); } else { await BotBackgroundService.stop(); }
-                setState(() => _running = v);
-              },
+              onChanged: _busy ? null : _toggleService,
             ),
           ),
-          Card(child: ListTile(leading: const Icon(Icons.logout, color: AppColors.danger), title: const Text('Disconnect', style: TextStyle(color: AppColors.danger)), onTap: _logout)),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 12, 20, 4),
+            child: Text(
+              'Account',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.logout, color: AppColors.danger),
+              title: const Text(
+                'Disconnect bot',
+                style: TextStyle(color: AppColors.danger),
+              ),
+              onTap: _busy ? null : _logout,
+            ),
+          ),
         ],
       ),
     );
