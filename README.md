@@ -4,7 +4,7 @@ A native Flutter Android management console for Telegram bots, powered by TDLib.
 
 ## Development build
 
-The `dev` branch is validated by GitHub Actions. The workflow runs Dart analysis, Flutter tests, and builds a release-mode APK. The APK is uploaded as the `tele-bot-gram-dev-apk` artifact for 14 days.
+The `dev` branch is validated by GitHub Actions using Flutter 3.50.2 and Dart 3.14.2. The workflow runs Dart analysis, Flutter tests, and builds a release-mode APK. The APK is uploaded as the `tele-bot-gram-dev-apk` artifact for 14 days.
 
 1. Open the repository's **Actions** tab.
 2. Select the latest **Build Dev APK** run on `dev`.
