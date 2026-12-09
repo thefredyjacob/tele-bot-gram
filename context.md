@@ -1,103 +1,123 @@
 # Tele Bot Gram — Project Context
 
-_Last consolidated: 2026-12-09_
+_Last reviewed and updated: 2026-12-09_
+
+> This is the project handover and working source of truth for future development conversations. It distinguishes repository facts verified during the latest review from earlier implementation reports and items that still require validation.
 
 ## 1. Project identity
 
 - **Project:** Tele Bot Gram
-- **Repository:** `thefredyjacob/tele-bot-gram`
-- **Active branch:** `dev`
-- **Codespace workspace:** `/workspaces/tele-bot-gram`
-- **Application:** Flutter-based Android application for managing Telegram bots.
-- **Architecture goal:** Develop and build in GitHub Codespaces/GitHub Actions; install the generated APK on Android, where the intended bot runtime/backend responsibilities will operate.
+- **Repository:** **thefredyjacob/tele-bot-gram**
+- **Development branch:** **dev**
+- **Codespaces workspace previously used:** /workspaces/tele-bot-gram
+- **Application:** Flutter application for managing Telegram bots, with Android as the primary development/runtime target.
+- **Telegram integration:** TDLib through the Dart tdlib package.
+- **Development/build model:** Develop in GitHub Codespaces and use GitHub Actions for cloud validation and Android APK builds. Install generated APKs on Android for runtime testing.
 
-This document consolidates the project context available from prior development conversations. It is not a substitute for inspecting the current source tree or verifying the latest build.
+The project is actively evolving. Do not assume that a feature described as implemented has passed current end-to-end testing.
 
-## 2. Product goals
+## 2. Product goals and intended capabilities
 
-The application is intended to provide a dedicated mobile console for Telegram bot administration, including:
+The application is intended to provide a mobile console for Telegram bot administration:
 
-- Telegram authentication and session handling.
-- A central dashboard.
+- Telegram connection, authentication, and session handling.
+- A central bot dashboard.
 - Bot profile retrieval and management.
 - Bot command retrieval, editing, and saving.
-- Bot activity/status monitoring.
+- Bot activity and status monitoring.
 - Application and bot settings.
-- Persistent Android foreground/background execution.
-- Secure storage of credentials and session-related data.
+- Android foreground/background operation while TDLib is active.
+- Secure local storage for sensitive configuration and session-related data.
 
-## 3. Development and build workflow
+The exact feature set available in any build must be confirmed against the current source and tested application.
 
-The established workflow is:
+## 3. Current repository and documentation status
 
-1. Develop in GitHub Codespaces.
-2. Work on the `dev` branch.
-3. Commit and push changes to `origin/dev`.
-4. Use GitHub Actions for Flutter validation and Android APK generation.
-5. Download/install the generated APK on an Android device for runtime testing.
+The following repository facts were checked against the dev branch during this review:
 
-The user does not intend to rely on a local Windows Android build environment. Preserve the cloud-based development/build workflow.
+- README.md exists and was rewritten with project overview, stack, Telegram setup/security, cloud development workflow, APK artifact instructions, Android background limitations, a Flutter Web readiness checklist, testing guidance, and a link to this file.
+- The README rewrite was committed successfully with message: **docs: rewrite project README**.
+- **README commit returned by GitHub:** 169b00b29239d6126da7928da3bf909d8248b387.
+- pubspec.yaml and pubspec.lock were inspected.
+- lib/screens/bot_profile_screen.dart was inspected and still contains the invalid td_api.UserTypeBot type reference described below.
+- The earlier checkpoint 65c789eedc92749bbe28dffcb557dbf03ad15934 is no longer the correct documentation checkpoint. Use the README commit above as the latest confirmed documentation commit, but do not assume it is the current branch HEAD without checking GitHub.
 
-Typical Git sequence previously used:
+Repository links:
 
-```bash
-git checkout dev
-git pull origin dev
-# make and validate changes
-git add <files>
-git commit -m "Describe the change"
-git push origin dev
-```
+- [Repository](https://github.com/thefredyjacob/tele-bot-gram)
+- [Development branch](https://github.com/thefredyjacob/tele-bot-gram/tree/dev)
+- [README](https://github.com/thefredyjacob/tele-bot-gram/blob/dev/README.md)
+- [This context file](https://github.com/thefredyjacob/tele-bot-gram/blob/dev/context.md)
 
-Always inspect `git status` and the current branch before committing. Do not overwrite unrelated changes.
+## 4. Technology and dependency baseline
 
-## 4. Technology stack recorded in prior discussion
+### Declared direct dependencies in pubspec.yaml
 
-These versions were recorded previously and must be checked against the current lockfile/configuration before changing dependencies:
-
-| Component | Recorded version |
+| Package / component | Declared constraint |
 |---|---|
-| Flutter | 3.50.2 |
-| Dart | 3.14.2 |
-| TDLib package | `tdlib ^1.8.71+1` |
-| Riverpod | 3.5.0 |
-| GoRouter | 18.2.0 |
-| Secure storage | `secure_storage 11.2.0` |
-| Path provider | 2.1.6 |
-| Foreground task | 11.0.3 |
-| Kotlin | 2.2.20 |
-| Android Gradle Plugin | 9.1.1 |
-| Gradle | 9.3.1 |
+| Flutter SDK | SDK dependency |
+| Dart SDK | ^3.14.2 |
+| tdlib | ^1.8.71+1 |
+| flutter_riverpod | ^3.5.0 |
+| go_router | ^18.2.0 |
+| flutter_secure_storage | ^11.2.0 |
+| flutter_foreground_task | ^11.0.3 |
+| path_provider | ^2.1.6 |
+| material_ui | ^1.1.0 |
+| cupertino_icons | ^1.0.8 |
+| flutter_lints | ^6.0.0 (development) |
 
-Do not assume these are the versions currently installed. The dependency lockfile and Android build files are authoritative.
+### Resolved versions observed in pubspec.lock
 
-## 5. Application areas identified
+| Package | Locked version |
+|---|---:|
+| tdlib | 1.8.71+1 |
+| flutter_riverpod | 3.5.0 |
+| go_router | 18.2.0 |
+| flutter_secure_storage | 11.2.0 |
+| flutter_foreground_task | 11.0.3 |
+| path_provider | 2.1.6 |
+| material_ui | 1.13.0 |
+| cupertino_icons | 1.0.9 |
+| flutter_lints | 6.0.0 |
 
-The previous discussions referenced these application modules:
+The lockfile records Dart SDK compatibility as >=3.14.2 <4.0.0 and Flutter as >=3.47.0. A previous development note recorded Flutter 3.50.2 and Dart 3.14.2; verify the actual Codespaces/Actions toolchain before relying on those exact installed versions.
 
-- Authentication
-- Dashboard
-- Bot profile
-- Bot commands
-- Activity monitoring
-- Settings
-- Navigation
-- Providers/state management
-- Data models
-- TDLib integration service
-- Android foreground service
+Earlier notes also recorded Kotlin 2.2.20, Android Gradle Plugin 9.1.1, and Gradle 9.3.1. These Android build-tool versions have not been independently rechecked in this review; inspect the current Android Gradle files and wrapper before modifying them.
 
-Paths explicitly mentioned include:
+**Correction to earlier context:** The secure-storage package is flutter_secure_storage, not secure_storage.
 
-- `lib/screens/bot_profile_screen.dart`
-- `lib/services/tdlib_service.dart`
-- `lib/theme.dart`
+## 5. Application areas and known paths
 
-Other filenames and directory names in earlier summaries were illustrative; inspect the repository before assuming they exist.
+Application areas identified during development:
 
-## 6. Previously reported implementation work
+- Authentication and Telegram session handling.
+- Dashboard.
+- Bot profile.
+- Bot commands.
+- Activity/status monitoring.
+- Settings.
+- Navigation.
+- Riverpod providers/state management.
+- Data models.
+- TDLib service.
+- Android foreground service.
 
-The previous development session reported work on:
+Paths explicitly encountered:
+
+- lib/screens/bot_profile_screen.dart
+- lib/services/tdlib_service.dart
+- lib/theme.dart
+- pubspec.yaml
+- pubspec.lock
+- README.md
+- context.md
+
+Do not assume other filenames or directory structures from earlier summaries; inspect the repository before editing.
+
+## 6. Implementation history (reported by previous development sessions)
+
+Previous sessions reported work on:
 
 - Theme and navigation corrections.
 - TDLib service implementation/restructuring.
@@ -111,88 +131,163 @@ The previous development session reported work on:
 - Flutter analysis/test workflow.
 - APK generation workflow and README documentation.
 
-The previous session reported that analysis and tests had passed at an earlier checkpoint and that APK build work was still in progress. These results must be revalidated; do not treat them as the current state.
+These are implementation-history notes, not a statement that every feature is currently working. Revalidate all behavior and build status before declaring it complete.
 
-## 7. Last recorded Git checkpoint
+## 7. Current confirmed code issue: UserTypeBot
 
-- **Branch:** `dev`
-- **Commit:** `65c789eedc92749bbe28dffcb557dbf03ad15934`
+### Repository inspection result
 
-This is the last checkpoint identified in the prior conversation. Verify the current remote branch head before basing changes on it.
+The current dev version of lib/screens/bot_profile_screen.dart still contains this logic:
 
-## 8. Current known blocker
+~~~dart
+final canEdit = bot.type is td_api.UserTypeBot &&
+    (bot.type as td_api.UserTypeBot).canBeEdited;
+~~~
 
-The latest reported analyzer/build issue is in:
+The file imports package:tdlib/td_api.dart as td_api. The referenced UserTypeBot symbol is the same undefined type reported by the analyzer in the previous conversation.
 
-- **File:** `lib/screens/bot_profile_screen.dart`
-- **Location:** line 40, column 35
-- **Diagnostic:** `type_test_with_undefined_name`
+Reported diagnostic:
 
-Reported message:
-
-```text
+~~~text
 The name 'UserTypeBot' isn't defined, so it can't be used in an 'is' expression.
 The name 'UserTypeBot' isn't a type.
-```
+Diagnostic: type_test_with_undefined_name
+Location previously reported: lib/screens/bot_profile_screen.dart:40:35
+~~~
 
-### Required investigation
+**Status: confirmed still present in the inspected dev source. It has not been fixed by the README/context documentation commits.**
 
-1. Inspect the current `bot_profile_screen.dart` around line 40.
-2. Inspect the installed TDLib package's generated model definitions and exports.
-3. Determine the actual representation of a bot user in the installed package version.
-4. Replace the invalid type reference with the real supported model/type check and correct property access.
-5. Search the entire repository for other invalid or outdated TDLib type references.
-6. Run formatting, static analysis, tests, and Android compilation.
-7. Fix subsequent errors until a successful APK build is produced.
+### Required fix procedure
 
-Do not invent a `UserTypeBot` class, assume a model name, or suppress the diagnostic without confirming the actual dependency API.
+1. Inspect the current bot_profile_screen.dart and all related TDLib service/model usage.
+2. Inspect the generated TDLib model source and exports for the exact locked package version tdlib 1.8.71+1.
+3. Identify the actual TDLib representation of the bot user type and its editable capability.
+4. Replace the invalid type test/cast with the real supported generated model API.
+5. Search the entire repository for related invalid or outdated TDLib type names and property accesses.
+6. Run Dart formatting, flutter analyze, flutter test, and an Android release build.
+7. Fix subsequent errors based on actual compiler/analyzer output until the build succeeds.
 
-## 9. Engineering rules
+Do not create an arbitrary UserTypeBot class, guess a generated class name, or silence the diagnostic without verifying the installed package API.
 
-- Inspect existing code before editing it.
-- Fix root causes rather than hiding diagnostics.
-- Verify APIs against the installed dependency version and generated source.
-- Preserve existing working features and navigation.
-- Avoid unnecessary dependencies, abstractions, and broad rewrites.
-- Keep UI, providers, models, and service responsibilities appropriately separated.
+## 8. Development, CI, and APK workflow
+
+The established working approach is cloud-based:
+
+1. Open the repository in GitHub Codespaces.
+2. Check the active branch and working tree.
+3. Update dev from origin.
+4. Run flutter pub get.
+5. Make focused changes.
+6. Run formatter, analyzer, and tests.
+7. Build through the configured GitHub Actions workflow (or use Flutter build in a configured Codespace if appropriate).
+8. Inspect the workflow result and retrieve the APK artifact.
+9. Install and test the APK on Android.
+
+Typical commands:
+
+~~~bash
+git checkout dev
+git pull origin dev
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze
+flutter test
+git status
+~~~
+
+Android build command in a configured Flutter environment:
+
+~~~bash
+flutter build apk --release
+~~~
+
+The current README documents the workflow as **Build Dev APK**, with an artifact named tele-bot-gram-dev-apk containing app-release.apk. The README also records that this development APK is signed with a debug key and is not a production-distribution build. These workflow details should be checked against the actual .github/workflows/ files and latest Actions run before relying on them.
+
+Never commit signing keys, passwords, Telegram tokens, API hashes, session databases, or other secrets. Do not force-push or discard unrelated user changes. Inspect git status before staging.
+
+## 9. GitHub Release and APK requests
+
+The user previously requested:
+
+- A release APK built from the dev branch.
+- A formal GitHub Release.
+- Validation and correction of the latest build.
+
+The available records do not establish that a formal GitHub Release was successfully published or that a final working APK was delivered. Treat these as outstanding verification/delivery tasks until the Releases page and Actions artifacts confirm otherwise.
+
+A debug-signed development APK must not be described as a production-signed release. Before a production release, establish a secure release-keystore/signing workflow using GitHub secrets or an equivalent protected mechanism.
+
+## 10. Flutter Web accessibility
+
+The user asked whether the Flutter application can be accessible on the web and requested a todo list. The new README includes a web-readiness checklist.
+
+Web is **not yet confirmed as a supported deployment target**. Do not claim that the app currently builds or works on Web.
+
+Outstanding assessment/work:
+
+- Audit dependencies and identify Android-only packages and native TDLib bindings.
+- Determine whether the existing TDLib integration can run in a browser. If not, choose a suitable web-compatible client or backend service architecture.
+- Separate shared UI/state/business logic from Android-only services.
+- Design secure browser authentication, token handling, and session persistence.
+- Replace Android foreground-service assumptions with a web/backend runtime design.
+- Add Flutter Web build and CI validation.
+- Test responsive layouts/navigation on desktop, tablet, and mobile browsers.
+- Document supported browsers, deployment, and runtime limitations.
+
+A browser UI may require a server-side Telegram/TDLib component rather than running the current Android-native integration directly in the browser.
+
+## 11. Engineering rules
+
+- Inspect current source and Git state before making changes.
+- Fix root causes rather than suppressing diagnostics.
+- Verify generated TDLib types and APIs against the installed/locked dependency version.
+- Preserve working features and navigation; avoid unnecessary broad rewrites.
+- Keep UI, providers, models, and services appropriately separated.
 - Check all affected call sites when changing a model or service interface.
-- Run validation after meaningful changes.
-- Report actual command results; never claim a build or test passed without running it.
-- Keep commits focused and meaningful on `dev`.
-- Do not force-push or discard user changes.
+- Run formatting, static analysis, tests, and build validation after meaningful changes.
+- Report actual command outputs; never claim tests/builds passed unless executed.
+- Keep commits focused and meaningful on dev.
+- Do not force-push or overwrite unrelated changes.
+- Distinguish implemented, build-verified, and device-tested features.
 
-## 10. Immediate roadmap
+## 12. Current roadmap
 
-| Priority | Task | State from last conversation |
+| Priority | Task | Current status |
 |---|---|---|
-| P0 | Resolve `UserTypeBot` type error | Pending |
-| P0 | Find remaining compile/analyzer errors | Revalidate |
-| P0 | Run Flutter formatting and static analysis | Revalidate |
-| P0 | Run automated tests | Revalidate |
-| P0 | Generate a working Android APK | Pending/revalidate |
-| P1 | Runtime-test Telegram authentication/session | Previously implemented; verify |
-| P1 | Runtime-test bot profile operations | Previously implemented; verify |
-| P1 | Runtime-test command management | Previously implemented; verify |
-| P1 | Runtime-test foreground execution | Previously implemented; verify |
-| P2 | Validate activity monitoring | Pending |
-| P2 | Test Android background reliability/recovery | Pending |
-| P2 | End-to-end application testing | Pending |
+| P0 | Fix td_api.UserTypeBot in bot profile screen using the actual TDLib API | Confirmed present in current inspected dev source |
+| P0 | Search for related TDLib type/API mismatches | Pending |
+| P0 | Run formatter and Flutter static analysis | Must revalidate after fix |
+| P0 | Run automated Flutter tests | Must revalidate |
+| P0 | Produce a successful Android APK from dev | Not confirmed complete |
+| P0 | Verify latest GitHub Actions run and APK artifact | Pending |
+| P1 | Verify Telegram authentication and session recovery on device | Previously implemented; runtime test required |
+| P1 | Verify bot profile retrieval/editing | Previously implemented; runtime test required |
+| P1 | Verify command management | Previously implemented; runtime test required |
+| P1 | Verify foreground notification, reconnection, and interruption handling | Previously implemented; runtime test required |
+| P1 | Confirm whether a formal GitHub Release exists; publish when build/signing requirements are met | Not confirmed |
+| P2 | Complete activity-monitoring validation | Pending |
+| P2 | Test Android background reliability and restart recovery | Pending |
+| P2 | Complete end-to-end Android testing | Pending |
+| P2 | Work through Flutter Web readiness checklist | Planned / not implemented |
 
-## 11. Definition of done for the current milestone
+## 13. Definition of done for the current Android milestone
 
-The current milestone is complete only when:
+The milestone is complete only when:
 
 - Flutter analysis has no unresolved errors.
 - Automated tests pass.
-- Android compilation produces the APK successfully through the cloud workflow.
-- The APK installs and launches on Android.
-- Telegram authentication/session behavior is tested.
+- GitHub Actions produces the Android APK successfully.
+- The APK installs and launches on a physical Android device.
+- Telegram authentication and session recovery are tested.
 - Bot profile data is retrieved and displayed correctly.
 - Bot command management works.
-- Foreground/background behavior is tested under realistic interruption/restart conditions.
+- Foreground/background behavior is tested under realistic interruptions and restarts.
+- Secrets are not exposed in source control, logs, or artifacts.
 
-## 12. How to resume
+A formal production release additionally requires a verified production signing process and a published GitHub Release with appropriate notes and artifacts.
 
-Start by checking the current repository state and branch, then inspect `lib/screens/bot_profile_screen.dart` and the installed TDLib generated types. Resolve the `UserTypeBot` issue based on the actual package API, search for related type mismatches, and continue through the full validation/build sequence.
+## 14. How to resume
 
-**Do not assume the previous session's reported fixes or build status are still current.**
+Start by checking the current dev branch HEAD and working tree. Then fix the still-present td_api.UserTypeBot reference by inspecting the generated TDLib API for the locked package. Search for related type mismatches, run formatter/analyzer/tests, and continue through Android APK build and device validation.
+
+Keep this file updated whenever architecture, dependency versions, build workflow, known blockers, release status, or project decisions materially change.
