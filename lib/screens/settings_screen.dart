@@ -72,6 +72,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     return NavShell(
       currentIndex: 3,
+      title: 'Settings',
       body: ListView(
         children: [
           Card(

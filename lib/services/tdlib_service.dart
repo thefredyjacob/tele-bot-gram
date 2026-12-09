@@ -20,6 +20,8 @@ class TdlibService extends ChangeNotifier {
   bool _disposed = false;
 
   bool isAuthenticated = false;
+  bool isInitializing = false;
+  String authorizationStatus = 'Not connected';
   String? lastError;
 
   Stream<bool> get authState => _authController.stream;
@@ -59,6 +61,9 @@ class TdlibService extends ChangeNotifier {
     }
 
     lastError = null;
+    isInitializing = true;
+    authorizationStatus = 'Starting TDLib…';
+    _notify();
     _botToken = botToken.trim();
     _parametersSubmitted = false;
     _tokenSubmitted = false;
@@ -91,6 +96,8 @@ class TdlibService extends ChangeNotifier {
       if (state is td.AuthorizationStateWaitTdlibParameters &&
           !_parametersSubmitted) {
         _parametersSubmitted = true;
+        authorizationStatus = 'Configuring TDLib database…';
+        _notify();
         final directory = await getApplicationSupportDirectory();
         await client.api.setTdlibParameters(
           databaseDirectory: '${directory.path}/tdlib/database',
@@ -114,18 +121,33 @@ class TdlibService extends ChangeNotifier {
           throw StateError('No Telegram bot token is available.');
         }
         _tokenSubmitted = true;
-        await client.api.checkAuthenticationBotToken(token: token);
+        authorizationStatus = 'Authenticating bot token…';
+        _notify();
+        try {
+          await client.api.checkAuthenticationBotToken(token: token);
+        } catch (error) {
+          _tokenSubmitted = false;
+          rethrow;
+        }
       } else if (state is td.AuthorizationStateReady) {
         isAuthenticated = true;
+        isInitializing = false;
+        authorizationStatus = 'Connected';
         lastError = null;
         if (!_authController.isClosed) _authController.add(true);
         _notify();
+      } else if (state is td.AuthorizationStateClosing) {
+        authorizationStatus = 'Closing TDLib…';
+        _notify();
       } else if (state is td.AuthorizationStateClosed) {
         isAuthenticated = false;
+        isInitializing = false;
+        authorizationStatus = 'Disconnected';
         if (!_authController.isClosed) _authController.add(false);
         _notify();
       }
     } catch (error, stackTrace) {
+      isInitializing = false;
       _reportError(error, stackTrace);
     }
   }
@@ -170,6 +192,8 @@ class TdlibService extends ChangeNotifier {
   Future<void> logout() async {
     final client = _client;
     final engine = _tdlib;
+    authorizationStatus = 'Disconnecting…';
+    _notify();
     if (client != null && !client.isClosed) {
       await client.api.logOut().timeout(const Duration(seconds: 30));
       await client.done.timeout(const Duration(seconds: 30));
@@ -185,6 +209,8 @@ class TdlibService extends ChangeNotifier {
     _tdlib = null;
     _botToken = null;
     isAuthenticated = false;
+    isInitializing = false;
+    authorizationStatus = 'Disconnected';
     if (!_authController.isClosed) _authController.add(false);
     _notify();
   }
@@ -197,6 +223,8 @@ class TdlibService extends ChangeNotifier {
 
   void _reportError(Object error, StackTrace stackTrace) {
     lastError = error.toString();
+    isInitializing = false;
+    authorizationStatus = 'Connection error';
     if (!_authController.isClosed) _authController.addError(error, stackTrace);
     _notify();
   }
