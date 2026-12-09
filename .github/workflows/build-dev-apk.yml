@@ -3,10 +3,12 @@ name: Build Dev APK
 on:
   push:
     branches: [dev]
+  pull_request:
+    branches: [dev]
   workflow_dispatch:
 
 concurrency:
-  group: tele-bot-gram-dev-apk
+  group: tele-bot-gram-dev-apk-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:

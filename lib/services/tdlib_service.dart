@@ -45,8 +45,15 @@ class TdlibService extends ChangeNotifier {
     final existingClient = _client;
     if (existingClient != null && !existingClient.isClosed) {
       _botToken = botToken.trim();
-      if (existingClient.authorizationState
-          is td.AuthorizationStateWaitPhoneNumber) {
+      final currentState = existingClient.authorizationState;
+      if (currentState is td.AuthorizationStateWaitTdlibParameters) {
+        _parametersSubmitted = false;
+        await _handleAuthorizationState(
+          currentState,
+          apiId: parsedApiId,
+          apiHash: apiHash.trim(),
+        );
+      } else if (currentState is td.AuthorizationStateWaitPhoneNumber) {
         _tokenSubmitted = true;
         try {
           await existingClient.api.checkAuthenticationBotToken(
