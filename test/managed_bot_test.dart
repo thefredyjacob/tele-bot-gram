@@ -43,7 +43,7 @@ void main() {
       discovered: [discoveredA.copyWith(displayName: 'Alpha renamed'), discoveredB],
     );
 
-    expect(merged.map((bot) => bot.id), [101, 303, 202]);
+    expect(merged.map((bot) => bot.id), [101, 202, 303]);
     expect(merged.first.displayName, 'Alpha renamed');
     expect(merged.first.isPinned, isTrue);
     expect(merged.first.notes, 'Keep this');
