@@ -33,7 +33,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     super.initState();
     _authSubscription = ref.read(tdlibServiceProvider).authState.listen(
       (authenticated) {
-        if (!mounted) return;
+        if (!mounted) {
+          return;
+        }
         if (authenticated) {
           setState(() {
             _loading = false;
@@ -59,7 +61,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         _storage.read(key: 'api_id'),
         _storage.read(key: 'api_hash'),
       ]);
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       _apiIdCtrl.text = values[0] ?? '';
       _apiHashCtrl.text = values[1] ?? '';
       final service = ref.read(tdlibServiceProvider);
