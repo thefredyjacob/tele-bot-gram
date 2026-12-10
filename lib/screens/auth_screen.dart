@@ -46,10 +46,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         }
       },
       onError: (Object error) {
-        if (mounted) setState(() {
-          _loading = false;
-          _error = error.toString();
-        });
+        if (mounted) {
+          setState(() {
+            _loading = false;
+            _error = error.toString();
+          });
+        }
       },
     );
     _loadSaved();
@@ -162,10 +164,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final service = ref.watch(tdlibServiceProvider);
     if (_started && _step != service.authorizationStep) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() {
-          _step = service.authorizationStep;
-          _status = service.authorizationStatus;
-        });
+        if (mounted) {
+          setState(() {
+            _step = service.authorizationStep;
+            _status = service.authorizationStatus;
+          });
+        }
       });
     }
     return Scaffold(
