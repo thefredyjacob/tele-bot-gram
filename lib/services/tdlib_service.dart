@@ -5,7 +5,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:tdlib/td_lifecycle.dart' as td_lifecycle;
 import 'package:tdlib/tdlib.dart' as td;
 
-/// Owns the process-wide TDLib engine and the bot's single client.
 class TdlibService extends ChangeNotifier {
   td.Tdlib? _tdlib;
   td.TdClient? _client;
@@ -21,66 +20,59 @@ class TdlibService extends ChangeNotifier {
 
   bool isAuthenticated = false;
   bool isInitializing = false;
+  bool isUserAccount = false;
   String authorizationStatus = 'Not connected';
+  String authorizationStep = 'phone';
   String? lastError;
 
   Stream<bool> get authState => _authController.stream;
-
   Stream<td.Update> get updates =>
       _client?.updates ?? const Stream<td.Update>.empty();
 
-  Future<void> initialize(
+  Future<void> initialize(String apiId, String apiHash) =>
+      _start(apiId, apiHash);
+
+  Future<void> initializeWithBotToken(
     String apiId,
     String apiHash,
     String botToken,
   ) async {
+    if (botToken.trim().isEmpty) {
+      throw const FormatException('Bot token is required.');
+    }
+    _botToken = botToken.trim();
+    await _start(apiId, apiHash);
+  }
+
+  Future<void> _start(String apiId, String apiHash) async {
     final parsedApiId = int.tryParse(apiId.trim());
     if (parsedApiId == null || parsedApiId <= 0) {
       throw const FormatException('API ID must be a positive number.');
     }
-    if (apiHash.trim().isEmpty || botToken.trim().isEmpty) {
-      throw const FormatException('API Hash and bot token are required.');
+    if (apiHash.trim().isEmpty) {
+      throw const FormatException('API Hash is required.');
     }
-
-    final existingClient = _client;
-    if (existingClient != null && !existingClient.isClosed) {
-      _botToken = botToken.trim();
-      final currentState = existingClient.authorizationState;
-      if (currentState is td.AuthorizationStateWaitTdlibParameters) {
-        _parametersSubmitted = false;
-        await _handleAuthorizationState(
-          currentState,
-          apiId: parsedApiId,
-          apiHash: apiHash.trim(),
-        );
-      } else if (currentState is td.AuthorizationStateWaitPhoneNumber) {
-        _tokenSubmitted = true;
-        await existingClient.api.checkAuthenticationBotToken(token: _botToken!);
-      }
-      return;
-    }
+    if (_client != null && !_client!.isClosed) return;
 
     lastError = null;
     isInitializing = true;
+    isAuthenticated = false;
+    isUserAccount = _botToken == null;
     authorizationStatus = 'Starting TDLib…';
-    _notify();
-    _botToken = botToken.trim();
     _parametersSubmitted = false;
     _tokenSubmitted = false;
+    _notify();
 
     _tdlib = await td.Tdlib.start();
     _lifecycle = td_lifecycle.TdLifecycle(_tdlib!);
     _client = _tdlib!.createClient();
-
     _authorizationSubscription = _client!.authorizationStates.listen(
       (state) => unawaited(_handleAuthorizationState(
         state,
         apiId: parsedApiId,
         apiHash: apiHash.trim(),
       )),
-      onError: (Object error, StackTrace stackTrace) {
-        _reportError(error, stackTrace);
-      },
+      onError: _reportError,
     );
   }
 
@@ -96,7 +88,7 @@ class TdlibService extends ChangeNotifier {
       if (state is td.AuthorizationStateWaitTdlibParameters &&
           !_parametersSubmitted) {
         _parametersSubmitted = true;
-        authorizationStatus = 'Configuring TDLib database…';
+        authorizationStatus = 'Configuring secure Telegram session…';
         _notify();
         final directory = await getApplicationSupportDirectory();
         await client.api.setTdlibParameters(
@@ -114,21 +106,38 @@ class TdlibService extends ChangeNotifier {
           systemVersion: 'Android',
           applicationVersion: '1.0.0',
         );
-      } else if (state is td.AuthorizationStateWaitPhoneNumber &&
-          !_tokenSubmitted) {
+      } else if (state is td.AuthorizationStateWaitPhoneNumber) {
         final token = _botToken;
-        if (token == null) {
-          throw StateError('No Telegram bot token is available.');
-        }
-        _tokenSubmitted = true;
-        authorizationStatus = 'Authenticating bot token…';
-        _notify();
-        try {
+        if (token != null && !_tokenSubmitted) {
+          _tokenSubmitted = true;
+          authorizationStatus = 'Authenticating bot token…';
+          _notify();
           await client.api.checkAuthenticationBotToken(token: token);
-        } catch (error) {
-          _tokenSubmitted = false;
-          rethrow;
+        } else {
+          authorizationStep = 'phone';
+          authorizationStatus = 'Enter your Telegram phone number.';
+          _notify();
         }
+      } else if (state is td.AuthorizationStateWaitCode) {
+        authorizationStep = 'code';
+        authorizationStatus = 'Enter the code sent by Telegram.';
+        _notify();
+      } else if (state is td.AuthorizationStateWaitPassword) {
+        authorizationStep = 'password';
+        authorizationStatus = 'Enter your Telegram two-step verification password.';
+        _notify();
+      } else if (state is td.AuthorizationStateWaitEmailAddress) {
+        authorizationStep = 'email';
+        authorizationStatus = 'Telegram requires an email address.';
+        _notify();
+      } else if (state is td.AuthorizationStateWaitEmailCode) {
+        authorizationStep = 'emailCode';
+        authorizationStatus = 'Enter the email verification code.';
+        _notify();
+      } else if (state is td.AuthorizationStateWaitRegistration) {
+        authorizationStep = 'registration';
+        authorizationStatus = 'This phone number needs Telegram registration.';
+        _notify();
       } else if (state is td.AuthorizationStateReady) {
         isAuthenticated = true;
         isInitializing = false;
@@ -152,6 +161,41 @@ class TdlibService extends ChangeNotifier {
     }
   }
 
+  Future<void> submitPhoneNumber(String phoneNumber) async {
+    if (phoneNumber.trim().isEmpty) {
+      throw const FormatException('Phone number is required.');
+    }
+    await _client!.api.setAuthenticationPhoneNumber(
+      phoneNumber: phoneNumber.trim(),
+    );
+  }
+
+  Future<void> submitCode(String code) async {
+    if (code.trim().isEmpty) {
+      throw const FormatException('Authentication code is required.');
+    }
+    await _client!.api.checkAuthenticationCode(code: code.trim());
+  }
+
+  Future<void> submitPassword(String password) async {
+    if (password.isEmpty) {
+      throw const FormatException('Two-step verification password is required.');
+    }
+    await _client!.api.checkAuthenticationPassword(password: password);
+  }
+
+  Future<void> submitEmail(String email) async {
+    if (email.trim().isEmpty) throw const FormatException('Email is required.');
+    await _client!.api.setAuthenticationEmailAddress(emailAddress: email.trim());
+  }
+
+  Future<void> submitEmailCode(String code) async {
+    if (code.trim().isEmpty) throw const FormatException('Email code is required.');
+    await _client!.api.checkAuthenticationEmailCode(
+      code: td.EmailAddressAuthenticationCode(code: code.trim()),
+    );
+  }
+
   Future<td.User> getMe() async {
     _requireAuthenticated();
     return _client!.api.getMe();
@@ -160,37 +204,33 @@ class TdlibService extends ChangeNotifier {
   Future<String> getBotName() async {
     _requireAuthenticated();
     final bot = await getMe();
-    final result = await _client!.api.getBotName(
+    return (await _client!.api.getBotName(
       botUserId: bot.id,
       languageCode: '',
-    );
-    return result.text;
+    )).text;
   }
 
   Future<String> getBotDescription() async {
     _requireAuthenticated();
     final bot = await getMe();
-    final result = await _client!.api.getBotInfoDescription(
+    return (await _client!.api.getBotInfoDescription(
       botUserId: bot.id,
       languageCode: '',
-    );
-    return result.text;
+    )).text;
   }
 
   Future<String> getBotShortDescription() async {
     _requireAuthenticated();
     final bot = await getMe();
-    final result = await _client!.api.getBotInfoShortDescription(
+    return (await _client!.api.getBotInfoShortDescription(
       botUserId: bot.id,
       languageCode: '',
-    );
-    return result.text;
+    )).text;
   }
 
   Future<List<td.BotCommand>> getCommands() async {
     _requireAuthenticated();
-    final result = await _client!.api.getCommands(languageCode: '');
-    return result.commands;
+    return (await _client!.api.getCommands(languageCode: '')).commands;
   }
 
   Future<void> setCommands(List<td.BotCommand> commands) async {
@@ -207,7 +247,10 @@ class TdlibService extends ChangeNotifier {
   Future<void> setBotDescription(String description) async {
     _requireAuthenticated();
     final bot = await getMe();
-    await _client!.api.setBotInfoDescription(botUserId: bot.id, description: description);
+    await _client!.api.setBotInfoDescription(
+      botUserId: bot.id,
+      description: description,
+    );
   }
 
   Future<void> setBotShortDescription(String description) async {
@@ -232,14 +275,13 @@ class TdlibService extends ChangeNotifier {
     _lifecycle = null;
     await _authorizationSubscription?.cancel();
     _authorizationSubscription = null;
-    if (engine != null) {
-      await engine.close().timeout(const Duration(seconds: 30));
-    }
+    if (engine != null) await engine.close().timeout(const Duration(seconds: 30));
     _client = null;
     _tdlib = null;
     _botToken = null;
     isAuthenticated = false;
     isInitializing = false;
+    isUserAccount = false;
     authorizationStatus = 'Disconnected';
     if (!_authController.isClosed) _authController.add(false);
     _notify();
@@ -247,15 +289,17 @@ class TdlibService extends ChangeNotifier {
 
   void _requireAuthenticated() {
     if (!isAuthenticated || _client == null || _client!.isClosed) {
-      throw StateError('Connect to the Telegram bot first.');
+      throw StateError('Connect to Telegram first.');
     }
   }
 
-  void _reportError(Object error, StackTrace stackTrace) {
+  void _reportError(Object error, [StackTrace? stackTrace]) {
     lastError = error.toString();
     isInitializing = false;
     authorizationStatus = 'Connection error';
-    if (!_authController.isClosed) _authController.addError(error, stackTrace);
+    if (!_authController.isClosed && stackTrace != null) {
+      _authController.addError(error, stackTrace);
+    }
     _notify();
   }
 
