@@ -97,7 +97,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     try {
       await _storage.write(key: 'api_id', value: apiId);
       await _storage.write(key: 'api_hash', value: apiHash);
-      await ref.read(tdlibServiceProvider).initialize(apiId, apiHash);
+      final service = ref.read(tdlibServiceProvider);
+      await service.initialize(apiId, apiHash);
       if (!mounted) return;
       setState(() {
         _started = true;
