@@ -20,7 +20,6 @@ class TdlibService extends ChangeNotifier {
 
   bool isAuthenticated = false;
   bool isInitializing = false;
-  bool isUserAccount = false;
   String authorizationStatus = 'Not connected';
   String authorizationStep = 'phone';
   String? lastError;
@@ -57,7 +56,6 @@ class TdlibService extends ChangeNotifier {
     lastError = null;
     isInitializing = true;
     isAuthenticated = false;
-    isUserAccount = _botToken == null;
     authorizationStatus = 'Starting TDLib…';
     _parametersSubmitted = false;
     _tokenSubmitted = false;
@@ -281,7 +279,6 @@ class TdlibService extends ChangeNotifier {
     _botToken = null;
     isAuthenticated = false;
     isInitializing = false;
-    isUserAccount = false;
     authorizationStatus = 'Disconnected';
     if (!_authController.isClosed) _authController.add(false);
     _notify();
