@@ -6,7 +6,7 @@
 
 ## What it aims to provide
 
-- **Telegram connection and session handling** — configure Telegram application credentials and connect the bot.
+- **Telegram user-account authentication** — sign in with API ID/Hash, phone number, Telegram login code, and optional two-step verification. TDLib stores the authorized session in its private app database.
 - **Bot dashboard** — a central place to access bot information and management features.
 - **Bot profile management** — retrieve and manage the bot profile.
 - **Command management** — retrieve, edit, and save the bot's command list.
@@ -101,12 +101,13 @@ Directory contents may change as development continues; inspect the repository f
 
 ## Telegram setup
 
-1. Create or configure a Telegram bot using [@BotFather](https://t.me/BotFather) and keep its bot token private.
-2. Obtain a Telegram API ID and API Hash from [my.telegram.org](https://my.telegram.org).
-3. Enter the required Telegram credentials in the application when prompted.
-4. Complete the connection flow and verify that the expected bot profile is displayed.
+1. Obtain a Telegram API ID and API Hash from [my.telegram.org](https://my.telegram.org).
+2. Enter the API ID and API Hash in the application.
+3. Enter your Telegram phone number in international format.
+4. Enter the login code delivered by Telegram; enter your two-step verification password if requested.
+5. The user-account session is used for ownership discovery. Bot-specific management may still require a separate bot authorization.
 
-**Security:** Never commit bot tokens, API hashes, session databases, signing keys, or other secrets to Git. Do not share screenshots or logs that expose credentials. If a token is exposed, revoke/regenerate it through BotFather.
+**Security:** Never commit bot tokens, API hashes, session databases, signing keys, or other secrets to Git. Do not share screenshots or logs that expose credentials. Treat Telegram login codes and two-step verification passwords as secrets.
 
 ## Development workflow
 
