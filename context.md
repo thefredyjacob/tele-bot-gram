@@ -291,3 +291,30 @@ A formal production release additionally requires a verified production signing 
 Start by checking the current dev branch HEAD and working tree. Then fix the still-present td_api.UserTypeBot reference by inspecting the generated TDLib API for the locked package. Search for related type mismatches, run formatter/analyzer/tests, and continue through Android APK build and device validation.
 
 Keep this file updated whenever architecture, dependency versions, build workflow, known blockers, release status, or project decisions materially change.
+
+
+## 15. Revised core product requirement — manage all user-owned bots
+
+**Decision added 2026-12-10:** Tele Bot Gram must manage all Telegram bots owned by the authenticated user, not just one bot. This is a foundational requirement, not an optional enhancement or a bot-selector-only UI change.
+
+### Required direction
+
+- Authenticate the Telegram user account and discover owned bots using MTProto `bots.getAdminedBots` (Telegram documents this as a user-only method returning `Vector<User>`).
+- Provide a central **My Bots** inventory, refresh, bot selection, and an isolated workspace for each bot.
+- Keep profile, commands, configuration, activity, status, credentials, and preferences associated with a stable bot ID.
+- Persist inventory and selection across restarts.
+- Support manual registration when additional bot-token authorization is required.
+- Preserve existing authentication/session handling, dashboard, profile and command management, activity monitoring, settings, navigation, TDLib service lifecycle, secure storage, notifications, and Android foreground/background execution.
+- Continue supporting the existing single-bot workflow as a one-bot inventory.
+- Removing a bot from the app must not delete or revoke the Telegram bot.
+
+### Important API constraint
+
+Telegram's documented MTProto `bots.getAdminedBots` method lists bots owned by the current user and is available to user accounts. The simplified HTTP Bot API does not offer general ownership enumeration. Discovery does not automatically prove that every bot token or every bot-specific operation is available; verify each authorization and operation boundary against the actual TDLib package before implementation.
+
+### Required design and testing
+
+Multi-bot identity must be explicit in models, providers, service operations, storage keys, and asynchronous events. Do not let a mutable selected-bot value cause cross-bot data leakage. Test discovery, refresh/reconciliation, switching, per-bot isolation, persistence, session expiry/recovery, and regression of all existing features.
+
+The full requirements and acceptance checklist are maintained in [REQUIREMENTS.md](REQUIREMENTS.md). The README also summarizes this requirement.
+
