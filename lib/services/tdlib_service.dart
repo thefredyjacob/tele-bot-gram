@@ -26,7 +26,7 @@ class TdlibService extends ChangeNotifier {
   bool isAuthenticated = false;
   bool isInitializing = false;
   String authorizationStatus = 'Not connected';
-  String authorizationStep = 'phone';
+  String authorizationStep = 'initializing';
   String? lastError;
 
   Stream<bool> get authState => _authController.stream;
@@ -90,7 +90,7 @@ class TdlibService extends ChangeNotifier {
     try {
       if (state is td.AuthorizationStateWaitTdlibParameters &&
           !_parametersSubmitted) {
-        _parametersSubmitted = true;
+        authorizationStep = 'initializing';
         authorizationStatus = 'Configuring secure Telegram session…';
         _notify();
         final directory = await getApplicationSupportDirectory();
@@ -115,7 +115,14 @@ class TdlibService extends ChangeNotifier {
           systemVersion: 'Android',
           applicationVersion: '1.0.0',
         );
+        _parametersSubmitted = true;
       } else if (state is td.AuthorizationStateWaitPhoneNumber) {
+        if (!_parametersSubmitted) {
+          authorizationStep = 'initializing';
+          authorizationStatus = 'Waiting for TDLib initialization…';
+          _notify();
+          return;
+        }
         final token = _botToken;
         if (token != null && !_tokenSubmitted) {
           _tokenSubmitted = true;
@@ -171,6 +178,9 @@ class TdlibService extends ChangeNotifier {
   }
 
   Future<void> submitPhoneNumber(String phoneNumber) async {
+    if (!_parametersSubmitted) {
+      throw StateError('TDLib is still initializing. Wait until the phone number prompt is ready.');
+    }
     if (phoneNumber.trim().isEmpty) {
       throw const FormatException('Phone number is required.');
     }
