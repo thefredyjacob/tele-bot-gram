@@ -102,8 +102,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       setState(() {
         _started = true;
         _loading = false;
-        _step = ref.read(tdlibServiceProvider).authorizationStep;
-        _status = ref.read(tdlibServiceProvider).authorizationStatus;
+        _step = service.authorizationStep;
+        _status = service.authorizationStatus;
       });
     } catch (error) {
       if (mounted) setState(() { _loading = false; _error = error.toString(); });
@@ -151,6 +151,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   String get _prompt => switch (_step) {
+    'initializing' => 'Preparing secure Telegram connection…',
     'phone' => 'Phone number (international format)',
     'code' => 'Telegram login code',
     'password' => 'Two-step verification password',
@@ -193,6 +194,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 style: FilledButton.styleFrom(backgroundColor: AppColors.accent, minimumSize: const Size.fromHeight(52)),
                 child: _loading ? const CircularProgressIndicator() : const Text('Continue'),
               ),
+            ] else if (_step == 'initializing') ...[
+              const SizedBox(height: 28),
+              const Center(child: CircularProgressIndicator()),
             ] else ...[
               const SizedBox(height: 28),
               TextField(
