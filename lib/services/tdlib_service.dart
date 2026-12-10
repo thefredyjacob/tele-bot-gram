@@ -1,11 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:tdlib/td_lifecycle.dart' as td_lifecycle;
 import 'package:tdlib/tdlib.dart' as td;
 
 class TdlibService extends ChangeNotifier {
+  static const _storage = FlutterSecureStorage();
+  static const _databaseKeyName = 'tdlib_database_key_v1';
   td.Tdlib? _tdlib;
   td.TdClient? _client;
   td_lifecycle.TdLifecycle? _lifecycle;
@@ -89,10 +94,16 @@ class TdlibService extends ChangeNotifier {
         authorizationStatus = 'Configuring secure Telegram session…';
         _notify();
         final directory = await getApplicationSupportDirectory();
+        var databaseKey = await _storage.read(key: _databaseKeyName);
+        if (databaseKey == null) {
+          final bytes = List<int>.generate(32, (_) => Random.secure().nextInt(256));
+          databaseKey = base64UrlEncode(bytes);
+          await _storage.write(key: _databaseKeyName, value: databaseKey);
+        }
         await client.api.setTdlibParameters(
           databaseDirectory: '${directory.path}/tdlib/database',
           filesDirectory: '${directory.path}/tdlib/files',
-          databaseEncryptionKey: '',
+          databaseEncryptionKey: databaseKey,
           useFileDatabase: true,
           useChatInfoDatabase: true,
           useMessageDatabase: true,
