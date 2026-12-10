@@ -16,6 +16,60 @@
 
 The exact availability of individual features depends on the current application build.
 
+
+## Multi-bot management (core product requirement)
+
+Tele Bot Gram is intended to manage **all Telegram bots owned by the authenticated user**, not just one bot. Multi-bot support is a foundational product requirement and must be reflected in the data model, services, state management, navigation, dashboard, persistence, and tests.
+
+### Required capabilities
+
+- Authenticate the Telegram **user account** and discover the bots owned by that account using Telegram's MTProto `bots.getAdminedBots` method (available to users; returns the owned bots as Telegram `User` objects).
+- Display the discovered bots in a central **My Bots** inventory, with refresh and clear connection/discovery states.
+- Allow the user to select a bot and open its dedicated management workspace.
+- Keep each bot's identity, configuration, commands, activity, connection state, and preferences isolated.
+- Support per-bot profile/details and command management wherever Telegram exposes the relevant operation to the authenticated account.
+- Preserve a secure, explicit way to add/connect a bot manually when a bot-specific token or additional authorization is required by the supported integration.
+- Support removing a bot from the app's managed inventory without implying that the Telegram bot itself has been deleted.
+- Persist the inventory and selected bot across app restarts; refresh ownership data from Telegram and handle bots that are no longer accessible.
+- Provide a consolidated dashboard and per-bot status/activity views.
+
+### Navigation direction
+
+- Dashboard (account-wide summary)
+- My Bots (all discovered/registered bots)
+- Selected bot workspace: Overview, Profile, Commands, Activity, and Configuration
+- Notifications
+- App Settings
+
+This is a product/navigation direction, not a claim that these screens are already implemented.
+
+### Existing functionality must be retained
+
+Multi-bot support must extend the current application rather than replace it. Preserve Telegram authentication and session handling, the existing dashboard, bot profile retrieval/editing, command retrieval/editing/saving, activity/status monitoring, settings, navigation, TDLib integration, secure storage, and Android foreground/background execution. Existing behavior must continue to work for a single bot as well as multiple bots.
+
+### Technical and security constraints
+
+- Verify that the locked TDLib/Dart package exposes the required MTProto method and generated types. If it does not, assess a compatible supported MTProto integration rather than inventing model names or silently falling back to the Bot API.
+- Telegram's simplified HTTP Bot API does not provide a general endpoint to enumerate every bot owned by a user; ownership discovery must use the user-authorized MTProto method.
+- Do not assume that discovery alone grants a usable bot token or that every bot operation is available through the same authorization context. Confirm the supported per-bot operations and token requirements before implementation.
+- Store any bot tokens and session material only in secure storage. Never log, commit, or expose them.
+- Removing a bot from the app must not revoke/delete it on Telegram unless a separate, explicit Telegram-supported action is implemented and confirmed by the user.
+
+### Acceptance criteria
+
+1. After user-account authentication, the app requests the complete list of bots owned by that account.
+2. Every returned bot appears in My Bots with its available identity details.
+3. The user can switch between bots without signing out or losing the selected bot's state.
+4. Each bot's commands, profile/configuration, activity, and status remain associated with the correct bot.
+5. Editing one bot never changes another bot's data.
+6. The inventory and selection persist after an app restart and can be refreshed against Telegram.
+7. Discovery failures, empty inventories, inaccessible bots, and partial per-bot authorization are clearly communicated.
+8. Existing single-bot workflows and all existing application functionality remain available.
+9. Automated tests cover inventory parsing, persistence, bot switching, per-bot isolation, and failure/recovery states.
+10. Android background execution, notifications, and reconnection continue to work without mixing bot state.
+
+See [REQUIREMENTS.md](REQUIREMENTS.md) for the detailed scope, priorities, constraints, and acceptance checklist.
+
 ## Technology
 
 | Area | Technology |
