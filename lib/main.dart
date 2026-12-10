@@ -16,12 +16,11 @@ Future<void> main() async {
   const storage = FlutterSecureStorage();
   final apiId = await storage.read(key: 'api_id');
   final apiHash = await storage.read(key: 'api_hash');
-  final token = await storage.read(key: 'bot_token');
 
   final container = ProviderContainer();
-  if (apiId != null && apiHash != null && token != null) {
+  if (apiId != null && apiHash != null) {
     try {
-      await container.read(tdlibServiceProvider).initialize(apiId, apiHash, token);
+      await container.read(tdlibServiceProvider).initialize(apiId, apiHash);
     } catch (error) {
       debugPrint('TDLib startup failed: $error');
     }
